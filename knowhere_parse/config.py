@@ -1,4 +1,5 @@
 """SDK configuration — bridges user-supplied config to shared env-driven settings."""
+
 from __future__ import annotations
 
 import os
@@ -70,7 +71,10 @@ class ParserConfig:
 
         if self.summary_max_concurrent != defaults.summary_max_concurrent:
             os.environ["SUMMARY_LLM_MAX_CONCURRENT"] = str(self.summary_max_concurrent)
-        if self.docx_image_summary_max_concurrent != defaults.docx_image_summary_max_concurrent:
+        if (
+            self.docx_image_summary_max_concurrent
+            != defaults.docx_image_summary_max_concurrent
+        ):
             os.environ["DOCX_IMAGE_SUMMARY_MAX_CONCURRENT"] = str(
                 self.docx_image_summary_max_concurrent
             )

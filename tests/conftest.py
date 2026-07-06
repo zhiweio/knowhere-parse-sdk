@@ -5,6 +5,7 @@ the shared ``settings`` singleton materialises with stub credentials and the
 LLM mock enabled. Uses ``os.environ.setdefault`` so individual tests remain
 free to override.
 """
+
 from __future__ import annotations
 
 import os

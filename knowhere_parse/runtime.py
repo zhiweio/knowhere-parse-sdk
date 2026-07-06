@@ -3,6 +3,7 @@
 Wires SDK configuration into the shared settings singleton and makes the
 worker app importable, without booting Redis, DB, Celery, or S3.
 """
+
 from __future__ import annotations
 
 import os
@@ -63,6 +64,7 @@ def _ensure_worker_importable() -> None:
     # Strategy 1: already importable
     try:
         import app  # noqa: F401
+
         return
     except ImportError:
         pass
@@ -167,14 +169,14 @@ def _ensure_tmp_path() -> None:
 
 def _init_trackers() -> None:
     """Initialise per-call token and stage trackers (no-op if already active)."""
-    from shared.services.ai.token_tracking import (
-        get_current_token_tracker,
-        init_token_tracker,
-    )
     # Lazy import — stage_profiler lives in the worker app.
     from app.services.document_parser.support.stage_profiler import (
         get_current_stage_tracker,
         init_stage_tracker,
+    )
+    from shared.services.ai.token_tracking import (
+        get_current_token_tracker,
+        init_token_tracker,
     )
 
     if get_current_token_tracker() is None:
@@ -185,13 +187,13 @@ def _init_trackers() -> None:
 
 def cleanup_trackers() -> None:
     """Tear down per-call trackers. Call after parsing if you own the runtime."""
-    from shared.services.ai.token_tracking import (
-        cleanup_token_tracker,
-        get_current_token_tracker,
-    )
     from app.services.document_parser.support.stage_profiler import (
         cleanup_stage_tracker,
         get_current_stage_tracker,
+    )
+    from shared.services.ai.token_tracking import (
+        cleanup_token_tracker,
+        get_current_token_tracker,
     )
 
     if get_current_token_tracker() is not None:

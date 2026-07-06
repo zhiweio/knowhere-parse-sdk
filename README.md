@@ -1,15 +1,14 @@
 # Knowhere Parse SDK
 
-[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/)
-[![Version](https://img.shields.io/badge/version-0.1.0-green.svg)](./pyproject.toml)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](#license)
+<div align="center">
+
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](https://www.python.org/downloads/) [![Version](https://img.shields.io/badge/version-0.1.0-green.svg)](./pyproject.toml) [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](#license)
+
+</div>
 
 > Direct, in-process document-to-semantic-structured-data parsing for Python.
 
-The Knowhere Parse SDK wraps the full Knowhere multi-format document parsing
-pipeline behind a single `KnowhereParser.parse()` call. Parse local files into
-**chunks**, a **hierarchical navigation tree**, and a **manifest** — without
-launching the API server, Celery worker, database, Redis, or S3.
+The Knowhere Parse SDK wraps the full Knowhere multi-format document parsing pipeline behind a single `KnowhereParser.parse()` call. Parse local files into **chunks**, a **hierarchical navigation tree**, and a **manifest** — without launching the Knowhere service.
 
 ## Highlights
 

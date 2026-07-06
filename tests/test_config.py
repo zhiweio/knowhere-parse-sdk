@@ -1,4 +1,5 @@
 """Tests for ``ParserConfig``, ``ParseOptions``, and ``bootstrap_runtime``."""
+
 from __future__ import annotations
 
 import os
@@ -27,7 +28,9 @@ def test_apply_to_env_sets_expected_keys() -> None:
 def test_apply_to_env_defaults_tmp_path() -> None:
     """``TMP_PATH`` is always written, even when ``tmp_path`` is left empty."""
     ParserConfig().apply_to_env()
-    assert os.environ.get("TMP_PATH"), "TMP_PATH should always be set after apply_to_env()"
+    assert os.environ.get("TMP_PATH"), (
+        "TMP_PATH should always be set after apply_to_env()"
+    )
 
 
 def test_parse_options_to_kwargs() -> None:

@@ -1,11 +1,14 @@
 """Parse options forwarded to the worker parser pipeline."""
+
 from __future__ import annotations
+
 from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
 class ParseOptions:
     """Options controlling parser behavior. Mirrors orchestration.parse_input.ParseOptions."""
+
     llm_histories: int = 5
     smart_title_parse: bool = True
     summary_image: bool = True

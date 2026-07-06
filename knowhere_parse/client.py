@@ -1,4 +1,5 @@
 """KnowhereParser — the main SDK client for document parsing."""
+
 from __future__ import annotations
 
 import os
@@ -58,9 +59,7 @@ def _download_url(url: str, dest_dir: str) -> str:
             timeout=httpx.Timeout(60.0, read=None),
         ) as resp:
             if resp.status_code != 200:
-                raise ParseError(
-                    f"Download failed: HTTP {resp.status_code} for {url}"
-                )
+                raise ParseError(f"Download failed: HTTP {resp.status_code} for {url}")
             content_disposition = resp.headers.get("Content-Disposition")
             filename = _filename_from_url(url, content_disposition)
             dest_path = os.path.join(dest_dir, filename)

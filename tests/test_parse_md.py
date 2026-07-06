@@ -3,6 +3,7 @@
 These tests rely on ``LLM_MOCK_ENABLED=true`` (set in ``conftest.py``) so the
 parser short-circuits LLM calls and produces deterministic output.
 """
+
 from __future__ import annotations
 
 import os

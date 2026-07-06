@@ -5,6 +5,7 @@ that ``import knowhere_parse.pipeline`` alone does not trigger Redis/DB/
 Celery/S3 imports. Only when a function is actually called are the heavy
 modules loaded.
 """
+
 from __future__ import annotations
 
 import json
@@ -78,9 +79,7 @@ def run_parse(
     except ParseError:
         raise
     except Exception as exc:
-        raise ParseError(
-            f"Parser pipeline failed for {filename}: {exc}"
-        ) from exc
+        raise ParseError(f"Parser pipeline failed for {filename}: {exc}") from exc
 
 
 def build_chunks(parse_output: Any) -> list[dict]:
@@ -126,8 +125,8 @@ def build_and_write_outputs(
     Raises:
         OutputError: If writing any of the JSON output files fails.
     """
-    from shared.services.storage.zip_result_schema import ZipResultSchemaBuilder
     from shared.services.storage.zip_result_resources import ZipResourceCollector
+    from shared.services.storage.zip_result_schema import ZipResultSchemaBuilder
 
     raw_chunks = build_chunks(parse_output)
     add_dir = parse_output.output_dir
@@ -242,8 +241,8 @@ def write_zip_package(
         OutputError: If writing the ZIP package fails.
     """
     from shared.services.storage.zip_package_writer import (
-        ZipPackageWriteRequest,
         ZipPackageWriter,
+        ZipPackageWriteRequest,
     )
     from shared.services.storage.zip_result_resources import ZipResourceCollector
 

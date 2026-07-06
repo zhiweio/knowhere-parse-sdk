@@ -1,18 +1,18 @@
 # Vendored from knowhere-python-sdk v0.4.0 — keep in sync with upstream.
 # Source: https://github.com/Ontos-AI/knowhere-python-sdk/blob/main/src/knowhere/types/result.py
 """Pydantic v2 models for parsed document results extracted from ZIP archives."""
+
 from __future__ import annotations
 
 import json
 import os
 import re
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Union
+from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
 from knowhere_parse.exceptions import ValidationError
-
 
 # ---------------------------------------------------------------------------
 # Filename sanitisation helper
@@ -49,12 +49,12 @@ def _ensurePathWithinDirectory(base: Path, target: Path) -> Path:
 class Statistics(BaseModel):
     """Aggregate statistics about the parsed document."""
 
-    total_chunks: Optional[int] = 0
-    text_chunks: Optional[int] = 0
-    image_chunks: Optional[int] = 0
-    table_chunks: Optional[int] = 0
-    page_chunks: Optional[int] = 0
-    total_pages: Optional[int] = 0
+    total_chunks: int | None = 0
+    text_chunks: int | None = 0
+    image_chunks: int | None = 0
+    table_chunks: int | None = 0
+    page_chunks: int | None = 0
+    total_pages: int | None = 0
 
 
 class ImageFileInfo(BaseModel):
@@ -62,11 +62,11 @@ class ImageFileInfo(BaseModel):
 
     id: str
     file_path: str
-    original_name: Optional[str] = None
-    size_bytes: Optional[int] = None
-    format: Optional[str] = None
-    width: Optional[int] = None
-    height: Optional[int] = None
+    original_name: str | None = None
+    size_bytes: int | None = None
+    format: str | None = None
+    width: int | None = None
+    height: int | None = None
 
 
 class TableFileInfo(BaseModel):
@@ -74,9 +74,9 @@ class TableFileInfo(BaseModel):
 
     id: str
     file_path: str
-    original_name: Optional[str] = None
-    size_bytes: Optional[int] = None
-    format: Optional[str] = None
+    original_name: str | None = None
+    size_bytes: int | None = None
+    format: str | None = None
 
 
 class Checksum(BaseModel):
@@ -89,54 +89,54 @@ class Checksum(BaseModel):
 class FileIndex(BaseModel):
     """Index of files contained in the result ZIP."""
 
-    chunks: Optional[str] = None
-    markdown: Optional[str] = None
-    chunks_slim: Optional[str] = None
-    kb_csv: Optional[str] = None
-    hierarchy: Optional[str] = None
-    toc_hierarchies: Optional[str] = None
-    hierarchy_view_html: Optional[str] = None
-    images: List[ImageFileInfo] = Field(default_factory=list)
-    tables: List[TableFileInfo] = Field(default_factory=list)
+    chunks: str | None = None
+    markdown: str | None = None
+    chunks_slim: str | None = None
+    kb_csv: str | None = None
+    hierarchy: str | None = None
+    toc_hierarchies: str | None = None
+    hierarchy_view_html: str | None = None
+    images: list[ImageFileInfo] = Field(default_factory=list)
+    tables: list[TableFileInfo] = Field(default_factory=list)
 
 
 class ProcessingCost(BaseModel):
     """Billing details emitted by manifest v2."""
 
-    micro_dollars: Optional[int] = None
-    credits: Optional[float] = None
+    micro_dollars: int | None = None
+    credits: float | None = None
 
 
 class ProcessingTiming(BaseModel):
     """Timing details emitted by manifest v2."""
 
-    started_at: Optional[str] = None
-    completed_at: Optional[str] = None
-    duration_ms: Optional[int] = None
+    started_at: str | None = None
+    completed_at: str | None = None
+    duration_ms: int | None = None
 
 
 class ProcessingMetadata(BaseModel):
     """Worker-side processing metadata emitted by manifest v2."""
 
-    page_count: Optional[int] = None
-    billing_status: Optional[str] = None
-    cost: Optional[ProcessingCost] = None
-    timing: Optional[ProcessingTiming] = None
+    page_count: int | None = None
+    billing_status: str | None = None
+    cost: ProcessingCost | None = None
+    timing: ProcessingTiming | None = None
 
 
 class Manifest(BaseModel):
     """Top-level manifest describing the result ZIP contents."""
 
-    version: Optional[str] = None
-    job_id: Optional[str] = None
-    data_id: Optional[str] = None
-    source_file_name: Optional[str] = None
-    processing_date: Optional[str] = None
-    processing: Optional[ProcessingMetadata] = None
-    checksum: Optional[Checksum] = None
-    statistics: Optional[Statistics] = None
-    files: Optional[FileIndex] = None
-    hierarchy: Optional[Any] = Field(default=None, alias="HIERARCHY")
+    version: str | None = None
+    job_id: str | None = None
+    data_id: str | None = None
+    source_file_name: str | None = None
+    processing_date: str | None = None
+    processing: ProcessingMetadata | None = None
+    checksum: Checksum | None = None
+    statistics: Statistics | None = None
+    files: FileIndex | None = None
+    hierarchy: Any | None = Field(default=None, alias="HIERARCHY")
 
 
 # ---------------------------------------------------------------------------
@@ -146,14 +146,14 @@ class DocNavResourceItem(BaseModel):
     """A single image or table resource entry in ``doc_nav.json``."""
 
     path: str
-    summary: Optional[str] = None
+    summary: str | None = None
 
 
 class DocNavResources(BaseModel):
     """Image and table resource summaries from ``doc_nav.json``."""
 
-    images: List[DocNavResourceItem] = Field(default_factory=list)
-    tables: List[DocNavResourceItem] = Field(default_factory=list)
+    images: list[DocNavResourceItem] = Field(default_factory=list)
+    tables: list[DocNavResourceItem] = Field(default_factory=list)
 
 
 class DocNavSection(BaseModel):
@@ -162,16 +162,16 @@ class DocNavSection(BaseModel):
     title: str
     path: str
     level: int
-    summary: Optional[str] = None
+    summary: str | None = None
     chunk_count: int = 0
-    children: List["DocNavSection"] = Field(default_factory=list)
+    children: list[DocNavSection] = Field(default_factory=list)
 
 
 class DocNav(BaseModel):
     """Top-level document navigation structure from ``doc_nav.json``."""
 
-    sections: List[DocNavSection] = Field(default_factory=list)
-    resources: Optional[DocNavResources] = None
+    sections: list[DocNavSection] = Field(default_factory=list)
+    resources: DocNavResources | None = None
 
 
 # ---------------------------------------------------------------------------
@@ -186,24 +186,28 @@ class ChunkMetadata(BaseModel):
 
     model_config = {"extra": "allow"}
 
-    length: Optional[int] = None
-    page_nums: Optional[List[int]] = None
-    entities: Optional[List[Dict[str, Any]]] = None
-    tokens: Optional[List[str]] = None
-    keywords: Optional[List[str]] = None
-    summary: Optional[str] = None
-    connect_to: Optional[List[Dict[str, Any]]] = None
-    file_path: Optional[str] = None
-    original_name: Optional[str] = None
-    table_type: Optional[str] = None
-    document_top_summary: Optional[str] = None
+    length: int | None = None
+    page_nums: list[int] | None = None
+    entities: list[dict[str, Any]] | None = None
+    tokens: list[str] | None = None
+    keywords: list[str] | None = None
+    summary: str | None = None
+    connect_to: list[dict[str, Any]] | None = None
+    file_path: str | None = None
+    original_name: str | None = None
+    table_type: str | None = None
+    document_top_summary: str | None = None
 
     # Normalize non-list values to None for list-typed fields.
     # The upstream worker sometimes emits scalar defaults (e.g. tokens=0)
     # instead of empty lists; this validator makes the model tolerant
     # of that without requiring an upstream fix.
     @field_validator(
-        "page_nums", "entities", "tokens", "keywords", "connect_to",
+        "page_nums",
+        "entities",
+        "tokens",
+        "keywords",
+        "connect_to",
         mode="before",
     )
     @classmethod
@@ -218,9 +222,9 @@ class BaseChunk(BaseModel):
 
     chunk_id: str
     type: str
-    content_source: Optional[str] = None
+    content_source: str | None = None
     content: str = ""
-    path: Optional[str] = None
+    path: str | None = None
     metadata: ChunkMetadata = Field(default_factory=ChunkMetadata)
 
 
@@ -234,19 +238,19 @@ class ImageChunk(BaseChunk):
     """An image chunk — carries raw bytes loaded from the ZIP."""
 
     type: str = "image"
-    file_path: Optional[str] = None
+    file_path: str | None = None
     data: bytes = Field(default=b"", exclude=True)
     model_config = {"arbitrary_types_allowed": True}
 
     @property
-    def format(self) -> Optional[str]:
+    def format(self) -> str | None:
         """Infer image format from ``file_path`` extension."""
         if self.file_path:
             ext: str = os.path.splitext(self.file_path)[1].lstrip(".")
             return ext if ext else None
         return None
 
-    def save(self, directory: Union[str, Path]) -> Path:
+    def save(self, directory: str | Path) -> Path:
         """Write the image bytes to *directory*, returning the output path.
 
         The filename is derived from ``file_path``, sanitised for
@@ -265,10 +269,10 @@ class TableChunk(BaseChunk):
     """A table chunk — carries HTML loaded from the ZIP."""
 
     type: str = "table"
-    file_path: Optional[str] = None
+    file_path: str | None = None
     html: str = Field(default="", exclude=True)
 
-    def save(self, directory: Union[str, Path]) -> Path:
+    def save(self, directory: str | Path) -> Path:
         """Write the table HTML to *directory*, returning the output path."""
         dir_path: Path = Path(directory)
         dir_path.mkdir(parents=True, exist_ok=True)
@@ -286,14 +290,14 @@ class PageChunk(BaseChunk):
 
 
 # Union of all chunk types
-Chunk = Union[TextChunk, ImageChunk, TableChunk, PageChunk]
+Chunk = TextChunk | ImageChunk | TableChunk | PageChunk
 
 
 class SlimChunk(BaseModel):
     """Minimal chunk entry emitted in chunks_slim.json (legacy)."""
 
     type: str
-    path: Optional[str] = None
+    path: str | None = None
     content: str = ""
 
 
@@ -314,36 +318,36 @@ class ParseResult:
     """
 
     manifest: Manifest
-    chunks: List[Chunk]
+    chunks: list[Chunk]
     full_markdown: str
     raw_zip: bytes
-    namespace: Optional[str]
-    document_id: Optional[str]
+    namespace: str | None
+    document_id: str | None
     # Current worker output
-    doc_nav: Optional[DocNav]
+    doc_nav: DocNav | None
     # Legacy — the current worker no longer emits these files
-    chunks_slim: Optional[List[SlimChunk]]
-    hierarchy: Optional[Any]
-    toc_hierarchies: Optional[Any]
-    kb_csv: Optional[str]
-    hierarchy_view_html: Optional[str]
+    chunks_slim: list[SlimChunk] | None
+    hierarchy: Any | None
+    toc_hierarchies: Any | None
+    kb_csv: str | None
+    hierarchy_view_html: str | None
 
     def __init__(
         self,
         *,
         manifest: Manifest,
-        chunks: List[Chunk],
+        chunks: list[Chunk],
         full_markdown: str,
         raw_zip: bytes,
-        doc_nav: Optional[DocNav] = None,
-        namespace: Optional[str] = None,
-        document_id: Optional[str] = None,
+        doc_nav: DocNav | None = None,
+        namespace: str | None = None,
+        document_id: str | None = None,
         # Legacy — the current worker no longer emits these files
-        chunks_slim: Optional[List[SlimChunk]] = None,
-        hierarchy: Optional[Any] = None,
-        toc_hierarchies: Optional[Any] = None,
-        kb_csv: Optional[str] = None,
-        hierarchy_view_html: Optional[str] = None,
+        chunks_slim: list[SlimChunk] | None = None,
+        hierarchy: Any | None = None,
+        toc_hierarchies: Any | None = None,
+        kb_csv: str | None = None,
+        hierarchy_view_html: str | None = None,
     ) -> None:
         self.manifest = manifest
         self.chunks = chunks
@@ -360,37 +364,37 @@ class ParseResult:
 
     # -- convenience properties --
     @property
-    def text_chunks(self) -> List[TextChunk]:
+    def text_chunks(self) -> list[TextChunk]:
         """Return only text chunks."""
         return [c for c in self.chunks if isinstance(c, TextChunk)]
 
     @property
-    def image_chunks(self) -> List[ImageChunk]:
+    def image_chunks(self) -> list[ImageChunk]:
         """Return only image chunks."""
         return [c for c in self.chunks if isinstance(c, ImageChunk)]
 
     @property
-    def table_chunks(self) -> List[TableChunk]:
+    def table_chunks(self) -> list[TableChunk]:
         """Return only table chunks."""
         return [c for c in self.chunks if isinstance(c, TableChunk)]
 
     @property
-    def page_chunks(self) -> List[PageChunk]:
+    def page_chunks(self) -> list[PageChunk]:
         """Return only page chunks."""
         return [c for c in self.chunks if isinstance(c, PageChunk)]
 
     @property
-    def job_id(self) -> Optional[str]:
+    def job_id(self) -> str | None:
         """Shortcut to ``manifest.job_id``."""
         return self.manifest.job_id
 
     @property
-    def statistics(self) -> Optional[Statistics]:
+    def statistics(self) -> Statistics | None:
         """Shortcut to ``manifest.statistics``."""
         return self.manifest.statistics
 
     # -- lookup --
-    def getChunk(self, chunk_id: str) -> Optional[Chunk]:
+    def getChunk(self, chunk_id: str) -> Chunk | None:
         """Find a chunk by its ``chunk_id``, or return ``None``."""
         for chunk in self.chunks:
             if chunk.chunk_id == chunk_id:
@@ -398,7 +402,7 @@ class ParseResult:
         return None
 
     # -- persistence --
-    def save(self, directory: Union[str, Path]) -> Path:
+    def save(self, directory: str | Path) -> Path:
         """Save the full result to *directory*.
 
         Creates the directory if needed and writes:

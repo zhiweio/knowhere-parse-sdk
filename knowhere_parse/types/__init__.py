@@ -4,11 +4,12 @@ Re-exports all public pydantic models and the ParseResult class so that
 ``knowhere_parse`` produces artifacts type-compatible with the official
 Knowhere API SDK.
 """
+
 from knowhere_parse.types.result import (
     BaseChunk,
+    Checksum,
     Chunk,
     ChunkMetadata,
-    Checksum,
     DocNav,
     DocNavResourceItem,
     DocNavResources,

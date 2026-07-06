@@ -3,6 +3,7 @@
 These tests avoid real parser work by monkeypatching the worker module that
 ``run_parse`` lazily imports.
 """
+
 from __future__ import annotations
 
 from types import SimpleNamespace

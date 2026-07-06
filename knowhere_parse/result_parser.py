@@ -1,6 +1,7 @@
 # Vendored from knowhere-python-sdk v0.4.0 — keep in sync with upstream.
 # Source: https://github.com/Ontos-AI/knowhere-python-sdk/blob/main/src/knowhere/lib/result_parser.py
 """Parse a Knowhere result ZIP archive into a ``ParseResult``."""
+
 from __future__ import annotations
 
 import hashlib
@@ -8,7 +9,7 @@ import io
 import json
 import os
 import zipfile
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from knowhere_parse.exceptions import ChecksumError, KnowhereParseError
 from knowhere_parse.types.result import (
@@ -38,11 +39,13 @@ def _safeZipPath(member_name: str, target_dir: str) -> str:
     """Validate that a ZIP member path does not escape *target_dir* (Zip Slip)."""
     abs_path: str = os.path.normpath(os.path.join(target_dir, member_name))
     if not abs_path.startswith(os.path.normpath(target_dir)):
-        raise KnowhereParseError(f"Zip Slip detected: '{member_name}' escapes target directory.")
+        raise KnowhereParseError(
+            f"Zip Slip detected: '{member_name}' escapes target directory."
+        )
     return abs_path
 
 
-def _readZipText(zf: zipfile.ZipFile, path: str) -> Optional[str]:
+def _readZipText(zf: zipfile.ZipFile, path: str) -> str | None:
     """Read a text file from the ZIP, returning ``None`` if missing."""
     try:
         return zf.read(path).decode("utf-8")
@@ -50,7 +53,7 @@ def _readZipText(zf: zipfile.ZipFile, path: str) -> Optional[str]:
         return None
 
 
-def _readZipBytes(zf: zipfile.ZipFile, path: str) -> Optional[bytes]:
+def _readZipBytes(zf: zipfile.ZipFile, path: str) -> bytes | None:
     """Read raw bytes from the ZIP, returning ``None`` if missing."""
     try:
         return zf.read(path)
@@ -58,7 +61,7 @@ def _readZipBytes(zf: zipfile.ZipFile, path: str) -> Optional[bytes]:
         return None
 
 
-def _extractFilePath(raw: Dict[str, Any]) -> Optional[str]:
+def _extractFilePath(raw: dict[str, Any]) -> str | None:
     """Extract file_path from a chunk dict, checking multiple locations.
 
     The server may place ``file_path`` at the top level of the chunk or
@@ -66,22 +69,22 @@ def _extractFilePath(raw: Dict[str, Any]) -> Optional[str]:
     field is used, which typically stores the same value for image and
     table chunks produced by the current pipeline.
     """
-    file_path: Optional[str] = raw.get("file_path")
+    file_path: str | None = raw.get("file_path")
     if file_path:
         return file_path
-    metadata: Dict[str, Any] = raw.get("metadata", {})
+    metadata: dict[str, Any] = raw.get("metadata", {})
     if isinstance(metadata, dict):
-        meta_file_path: Optional[str] = metadata.get("file_path")
+        meta_file_path: str | None = metadata.get("file_path")
         if meta_file_path:
             return meta_file_path
-    fallback: Optional[str] = raw.get("path")
+    fallback: str | None = raw.get("path")
     return fallback
 
 
 def _extractContentSource(
-    raw: Dict[str, Any],
-    default: Optional[str] = None,
-) -> Optional[str]:
+    raw: dict[str, Any],
+    default: str | None = None,
+) -> str | None:
     """Return the chunk content source from snake_case or camelCase payloads."""
     raw_content_source: Any = raw.get("content_source", raw.get("contentSource"))
     if isinstance(raw_content_source, str) and raw_content_source:
@@ -89,7 +92,7 @@ def _extractContentSource(
     return default
 
 
-def _extractPageContent(raw: Dict[str, Any]) -> str:
+def _extractPageContent(raw: dict[str, Any]) -> str:
     """Return page display content, preferring explicit content then summary."""
     raw_content: Any = raw.get("content")
     if isinstance(raw_content, str) and raw_content:
@@ -103,11 +106,11 @@ def _extractPageContent(raw: Dict[str, Any]) -> str:
 
 
 def _buildChunks(
-    raw_chunks: List[Dict[str, Any]],
+    raw_chunks: list[dict[str, Any]],
     zf: zipfile.ZipFile,
-) -> List[Chunk]:
+) -> list[Chunk]:
     """Construct typed chunk objects, loading image bytes and table HTML."""
-    chunks: List[Chunk] = []
+    chunks: list[Chunk] = []
     for raw in raw_chunks:
         chunk_type: str = raw.get("type", "text")
         chunk: Chunk
@@ -122,7 +125,7 @@ def _buildChunks(
             )
         elif chunk_type == "image":
             image_data: bytes = b""
-            file_path: Optional[str] = _extractFilePath(raw)
+            file_path: str | None = _extractFilePath(raw)
             if file_path:
                 image_data = _readZipBytes(zf, file_path) or b""
             chunk = ImageChunk(
@@ -166,7 +169,7 @@ def _buildChunks(
 def parseResultZip(
     zip_bytes: bytes,
     verify_checksum: bool = True,
-    expected_checksum: Optional[str] = None,
+    expected_checksum: str | None = None,
 ) -> ParseResult:
     """Parse a Knowhere result ZIP archive into a ``ParseResult``.
 
@@ -181,10 +184,10 @@ def parseResultZip(
     zf: zipfile.ZipFile = zipfile.ZipFile(io.BytesIO(zip_bytes))
 
     # -- Manifest --
-    manifest_text: Optional[str] = _readZipText(zf, "manifest.json")
+    manifest_text: str | None = _readZipText(zf, "manifest.json")
     if manifest_text is None:
         raise KnowhereParseError("Result ZIP does not contain manifest.json.")
-    manifest_data: Dict[str, Any] = json.loads(manifest_text)
+    manifest_data: dict[str, Any] = json.loads(manifest_text)
     manifest: Manifest = Manifest.model_validate(manifest_data)
 
     # -- Checksum verification --
@@ -194,52 +197,52 @@ def parseResultZip(
         _verifyChecksum(zip_bytes, expected_checksum)
 
     # -- Chunks --
-    chunks_text: Optional[str] = _readZipText(zf, "chunks.json")
+    chunks_text: str | None = _readZipText(zf, "chunks.json")
     parsed_chunks: Any = json.loads(chunks_text) if chunks_text else []
     # Handle both formats: raw list [...] or wrapped dict {"chunks": [...]}
     if isinstance(parsed_chunks, dict) and "chunks" in parsed_chunks:
-        raw_chunks: List[Dict[str, Any]] = parsed_chunks["chunks"]
+        raw_chunks: list[dict[str, Any]] = parsed_chunks["chunks"]
     elif isinstance(parsed_chunks, list):
         raw_chunks = parsed_chunks
     else:
         raw_chunks = []
-    chunks: List[Chunk] = _buildChunks(raw_chunks, zf)
+    chunks: list[Chunk] = _buildChunks(raw_chunks, zf)
 
     # -- Full markdown --
     full_markdown: str = _readZipText(zf, "full.md") or ""
 
     # -- DocNav (current worker output) --
-    doc_nav_text: Optional[str] = _readZipText(zf, "doc_nav.json")
-    doc_nav: Optional[DocNav] = (
+    doc_nav_text: str | None = _readZipText(zf, "doc_nav.json")
+    doc_nav: DocNav | None = (
         DocNav.model_validate(json.loads(doc_nav_text)) if doc_nav_text else None
     )
 
     # -- Hierarchy (legacy — current worker no longer emits this) --
-    hierarchy_text: Optional[str] = _readZipText(zf, "hierarchy.json")
-    hierarchy: Optional[Any] = json.loads(hierarchy_text) if hierarchy_text else None
+    hierarchy_text: str | None = _readZipText(zf, "hierarchy.json")
+    hierarchy: Any | None = json.loads(hierarchy_text) if hierarchy_text else None
 
     # -- Optimized sidecar files --
-    chunks_slim_text: Optional[str] = _readZipText(zf, "chunks_slim.json")
+    chunks_slim_text: str | None = _readZipText(zf, "chunks_slim.json")
     parsed_chunks_slim: Any = json.loads(chunks_slim_text) if chunks_slim_text else None
     if isinstance(parsed_chunks_slim, dict) and "chunks" in parsed_chunks_slim:
-        raw_chunks_slim: List[Dict[str, Any]] = parsed_chunks_slim["chunks"]
+        raw_chunks_slim: list[dict[str, Any]] = parsed_chunks_slim["chunks"]
     elif isinstance(parsed_chunks_slim, list):
         raw_chunks_slim = parsed_chunks_slim
     else:
         raw_chunks_slim = []
-    chunks_slim: Optional[List[SlimChunk]] = (
+    chunks_slim: list[SlimChunk] | None = (
         [SlimChunk.model_validate(chunk) for chunk in raw_chunks_slim]
         if chunks_slim_text is not None
         else None
     )
 
-    toc_hierarchies_text: Optional[str] = _readZipText(zf, "toc_hierarchies.json")
-    toc_hierarchies: Optional[Any] = (
+    toc_hierarchies_text: str | None = _readZipText(zf, "toc_hierarchies.json")
+    toc_hierarchies: Any | None = (
         json.loads(toc_hierarchies_text) if toc_hierarchies_text else None
     )
 
-    kb_csv: Optional[str] = _readZipText(zf, "kb.csv")
-    hierarchy_view_html: Optional[str] = _readZipText(zf, "hierarchy_view.html")
+    kb_csv: str | None = _readZipText(zf, "kb.csv")
+    hierarchy_view_html: str | None = _readZipText(zf, "hierarchy_view.html")
 
     zf.close()
 

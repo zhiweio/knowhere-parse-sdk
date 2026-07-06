@@ -21,6 +21,7 @@ Quick start:
     for chunk in result.text_chunks:
         print(chunk.content[:80])
 """
+
 from knowhere_parse.client import KnowhereParser
 from knowhere_parse.config import ParserConfig
 from knowhere_parse.exceptions import (
