@@ -436,6 +436,10 @@ are short-circuited via `LLM_MOCK_ENABLED=true` (set in
   `DATABASE_URL=postgresql+asyncpg://sdk:sdk@localhost:5432/sdk`, etc.) so the
   settings singleton can materialise without forcing the user to configure
   services they will not use. No real DB/S3 connections are opened.
+- **In-process Redis shim** — upstream worker code still calls Redis helpers
+  (MinerU quota Lua scripts, optional task-status keys). `local_redis.py`
+  patches `redis.Redis` to `fakeredis.FakeRedis` at bootstrap so no external
+  Redis server is required. `fakeredis[lua]` is a runtime dependency.
 - **Reuses worker pipeline** — `KnowhereParser.parse()` calls
   `checkerboard_parse_output` → `dataframe_to_chunks` →
   `ZipResultSchemaBuilder` → `summary_builder.enrich_doc_nav_summaries` →

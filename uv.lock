@@ -1380,6 +1380,7 @@ source = { editable = "." }
 dependencies = [
     { name = "beautifulsoup4" },
     { name = "cryptography" },
+    { name = "fakeredis", extra = ["lua"] },
     { name = "gevent" },
     { name = "httpcore" },
     { name = "httpx" },
@@ -1409,7 +1410,6 @@ dependencies = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "fakeredis", extra = ["lua"] },
     { name = "pytest" },
     { name = "pytest-asyncio" },
     { name = "pytest-mock" },
@@ -1420,6 +1420,7 @@ dev = [
 requires-dist = [
     { name = "beautifulsoup4", specifier = "==4.13.4" },
     { name = "cryptography", specifier = "==46.0.7" },
+    { name = "fakeredis", extras = ["lua"], specifier = ">=2.31.0" },
     { name = "gevent", specifier = ">=24.11.1" },
     { name = "httpcore", specifier = ">=1.0.6" },
     { name = "httpx", specifier = ">=0.27.0" },
@@ -1449,7 +1450,6 @@ requires-dist = [
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "fakeredis", extras = ["lua"], specifier = ">=2.31.0" },
     { name = "pytest", specifier = "==9.0.3" },
     { name = "pytest-asyncio", specifier = "==1.3.0" },
     { name = "pytest-mock", specifier = "==3.15.1" },
