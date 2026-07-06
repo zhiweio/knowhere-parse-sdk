@@ -437,9 +437,11 @@ are short-circuited via `LLM_MOCK_ENABLED=true` (set in
   settings singleton can materialise without forcing the user to configure
   services they will not use. No real DB/S3 connections are opened.
 - **In-process Redis shim** — upstream worker code still calls Redis helpers
-  (MinerU quota Lua scripts, optional task-status keys). `local_redis.py`
-  patches `redis.Redis` to `fakeredis.FakeRedis` at bootstrap so no external
-  Redis server is required. `fakeredis[lua]` is a runtime dependency.
+  (MinerU quota Lua scripts, optional task-status keys). During each
+  ``parse()`` call, ``local_redis_scope()`` injects a ``fakeredis``-backed
+  ``SyncRedisService`` via ``SyncRedisServiceFactory`` only — ``redis.Redis``
+  is never patched globally, so other Redis clients in the same process are
+  unaffected. ``fakeredis[lua]`` is a runtime dependency.
 - **Reuses worker pipeline** — `KnowhereParser.parse()` calls
   `checkerboard_parse_output` → `dataframe_to_chunks` →
   `ZipResultSchemaBuilder` → `summary_builder.enrich_doc_nav_summaries` →

@@ -3,8 +3,9 @@
 Encapsulates the full Knowhere multi-format document parsing pipeline behind a
 single ``KnowhereParser.parse()`` call. Requires only the MinerU service and an
 OpenAI-compatible LLM provider as external runtime dependencies; no database,
-external Redis server, Celery, S3, or API server needed. An in-process
-``fakeredis`` shim satisfies upstream worker Redis call sites (MinerU quota).
+external Redis server, Celery, S3, or API server needed. During each
+``parse()`` call an in-process ``fakeredis`` shim satisfies upstream worker
+Redis call sites (MinerU quota) via ``SyncRedisServiceFactory`` only.
 
 The ``ParseResult`` returned by ``parse()`` is type-compatible with
 ``knowhere-python-sdk``'s ``ParseResult`` — the same pydantic models

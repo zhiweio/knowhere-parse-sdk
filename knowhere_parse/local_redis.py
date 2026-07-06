@@ -1,52 +1,21 @@
-"""In-process Redis shim for local SDK usage.
+"""In-process Redis shim scoped to ``KnowhereParser.parse()``.
 
-The upstream worker reuses production Redis helpers (MinerU quota, optional task
-status keys). This module patches ``redis.Redis`` to ``fakeredis.FakeRedis`` so
-the SDK never opens a TCP connection to a real Redis server.
-
-Pattern adapted from ``shared.testing.contract_runtime`` in knowhere-shared.
+Upstream worker code reaches Redis only via ``SyncRedisServiceFactory``. This
+module injects a ``fakeredis.FakeRedis``-backed ``SyncRedisService`` subclass
+for the duration of a parse call — without replacing ``redis.Redis`` globally.
 """
 
 from __future__ import annotations
 
 import sys
-from typing import Any, cast
+from collections.abc import Iterator
+from contextlib import contextmanager
+from typing import Any, Optional
 
 import fakeredis
-import redis as redis_sync
 
 _fake_server: fakeredis.FakeServer | None = None
-_installed: bool = False
-
-
-class _LocalFakeSyncRedis(fakeredis.FakeRedis):
-    """Drop connection-pool kwargs and route all clients to one FakeServer."""
-
-    def __init__(self, *args: object, **kwargs: object) -> None:
-        kwargs.pop("connection_pool", None)
-        kwargs.setdefault("decode_responses", True)
-        redis_kwargs: dict[str, Any] = cast(dict[str, Any], kwargs)
-        super().__init__(
-            *args,
-            server=_get_fake_server(),
-            **redis_kwargs,
-        )
-
-    @classmethod
-    def from_url(
-        cls,
-        url: str,
-        *args: object,
-        **kwargs: object,
-    ) -> fakeredis.FakeRedis:
-        kwargs.setdefault("decode_responses", True)
-        redis_kwargs: dict[str, Any] = cast(dict[str, Any], kwargs)
-        return fakeredis.FakeRedis.from_url(
-            url,
-            *args,
-            server=_get_fake_server(),
-            **redis_kwargs,
-        )
+_local_service_class: type | None = None
 
 
 def _get_fake_server() -> fakeredis.FakeServer:
@@ -56,47 +25,91 @@ def _get_fake_server() -> fakeredis.FakeServer:
     return _fake_server
 
 
-def _reset_redis_service_factory() -> None:
-    redis_factory_module = sys.modules.get("shared.services.redis.redis_sync_service")
-    if redis_factory_module is None:
-        return
-    factory = getattr(redis_factory_module, "SyncRedisServiceFactory", None)
-    reset = getattr(factory, "reset", None)
-    if callable(reset):
-        reset()
+def _get_local_sync_redis_service_class() -> type:
+    global _local_service_class
+    if _local_service_class is not None:
+        return _local_service_class
+
+    from shared.services.redis.redis_sync_service import SyncRedisService
+
+    class LocalSyncRedisService(SyncRedisService):
+        def _get_client(self) -> Any:
+            if self._client is None:
+                self._client = fakeredis.FakeRedis(
+                    server=_get_fake_server(),
+                    decode_responses=True,
+                )
+            return self._client
+
+    _local_service_class = LocalSyncRedisService
+    return _local_service_class
 
 
 def _reset_quota_manager_singletons() -> None:
     for module_name in (
         "app.services.document_parser.providers.mineru.quota_manager",
         "shared.services.ai.ali_quota_manager",
+        "shared.services.ai.iloveapi_quota_manager",
     ):
         module = sys.modules.get(module_name)
         if module is not None and hasattr(module, "_quota_manager"):
             module._quota_manager = None
 
 
-def install_local_redis() -> None:
-    """Patch sync Redis clients to use an in-process FakeServer.
+@contextmanager
+def local_redis_scope() -> Iterator[None]:
+    """Route ``SyncRedisServiceFactory`` to an in-process FakeServer for one parse.
 
-    Idempotent: safe to call multiple times. Must run before the first
-    ``SyncRedisServiceFactory.get_service()`` call in the process.
+    Saves and restores the factory's ``get_service`` hook and cached instance so
+    other code in the same process (including direct ``redis.Redis()`` usage)
+    is unaffected outside this block.
     """
-    global _installed
+    from shared.core.config.redis import RedisConfigManager
+    from shared.services.redis.redis_sync_service import SyncRedisServiceFactory
 
-    if _installed:
-        return
+    factory = SyncRedisServiceFactory
+    saved_get_service = factory.get_service
+    saved_instance = factory._instance
+    service_cls = _get_local_sync_redis_service_class()
 
-    redis_sync.Redis = _LocalFakeSyncRedis  # type: ignore[misc,assignment]
-    redis_sync.from_url = _LocalFakeSyncRedis.from_url  # type: ignore[attr-defined]
-    _reset_redis_service_factory()
     _reset_quota_manager_singletons()
-    _installed = True
+    factory._instance = None
+
+    @classmethod
+    def _scoped_get_service(
+        cls,
+        config_manager: Optional[RedisConfigManager] = None,
+    ) -> Any:
+        if cls._instance is None:
+            if config_manager is None:
+                from shared.core.config import settings
+
+                config_manager = RedisConfigManager(settings)
+            cls._instance = service_cls(config_manager)
+        return cls._instance
+
+    factory.get_service = _scoped_get_service  # type: ignore[method-assign]
+
+    try:
+        yield
+    finally:
+        if factory._instance is not None:
+            factory._instance.close()
+        factory.get_service = saved_get_service  # type: ignore[method-assign]
+        factory._instance = saved_instance
+        _reset_quota_manager_singletons()
 
 
 def reset_local_redis_state() -> None:
     """Clear the shared FakeServer (mainly for tests)."""
     global _fake_server
     _fake_server = fakeredis.FakeServer()
-    _reset_redis_service_factory()
     _reset_quota_manager_singletons()
+
+    factory_module = sys.modules.get("shared.services.redis.redis_sync_service")
+    if factory_module is None:
+        return
+    factory = getattr(factory_module, "SyncRedisServiceFactory", None)
+    reset = getattr(factory, "reset", None)
+    if callable(reset):
+        reset()

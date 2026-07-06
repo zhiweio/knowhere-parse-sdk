@@ -1,8 +1,8 @@
 """Runtime bootstrap for the Knowhere Parse SDK.
 
-Wires SDK configuration into the shared settings singleton, installs an
-in-process Redis shim (``local_redis``), and makes the worker app importable
-without booting a real Redis server, DB, Celery, or S3.
+Wires SDK configuration into the shared settings singleton and makes the
+worker app importable without booting a real Redis server, DB, Celery, or S3.
+In-process Redis (``local_redis.local_redis_scope``) is applied per parse call.
 """
 
 from __future__ import annotations
@@ -15,7 +15,6 @@ from pathlib import Path
 
 from knowhere_parse.config import ParserConfig
 from knowhere_parse.exceptions import ConfigError
-from knowhere_parse.local_redis import install_local_redis
 
 _BOOTSTRAPPED: bool = False
 
@@ -46,9 +45,6 @@ def bootstrap_runtime(config: ParserConfig | None = None) -> None:
     if not _BOOTSTRAPPED:
         if config is not None:
             config.apply_to_env()
-        # Upstream worker code uses Redis for MinerU quota and optional task
-        # keys. Patch before any shared/worker Redis client is materialised.
-        install_local_redis()
         _ensure_worker_importable()
         _materialise_settings()
         _ensure_tmp_path()

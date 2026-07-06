@@ -12,6 +12,7 @@ from loguru import logger
 
 from knowhere_parse.config import ParserConfig
 from knowhere_parse.exceptions import ParseError
+from knowhere_parse.local_redis import local_redis_scope
 from knowhere_parse.options import ParseOptions
 from knowhere_parse.pipeline import (
     build_and_write_outputs,
@@ -180,46 +181,47 @@ class KnowhereParser:
 
         owns_trackers = True
         try:
-            parse_output = run_parse(
-                file_path=file_path,
-                filename=filename,
-                output_dir=output_dir,
-                internal_name=internal_name,
-                job_id=job_id,
-                options=parse_options,
-            )
-            if parse_output.parsed_df is None:
-                logger.warning(f"Parser returned no DataFrame for {filename}")
+            with local_redis_scope():
+                parse_output = run_parse(
+                    file_path=file_path,
+                    filename=filename,
+                    output_dir=output_dir,
+                    internal_name=internal_name,
+                    job_id=job_id,
+                    options=parse_options,
+                )
+                if parse_output.parsed_df is None:
+                    logger.warning(f"Parser returned no DataFrame for {filename}")
 
-            semantic = build_and_write_outputs(
-                parse_output=parse_output,
-                source_file_name=filename,
-                job_id=job_id,
-            )
+                semantic = build_and_write_outputs(
+                    parse_output=parse_output,
+                    source_file_name=filename,
+                    job_id=job_id,
+                )
 
-            enrich_navigation(
-                parse_output=parse_output,
-                source_file_name=filename,
-                segment=segment,
-                use_llm=use_llm_nav_summary,
-            )
+                enrich_navigation(
+                    parse_output=parse_output,
+                    source_file_name=filename,
+                    segment=segment,
+                    use_llm=use_llm_nav_summary,
+                )
 
-            # Always generate the ZIP — parseResultZip reads it to produce
-            # the typed ParseResult with image bytes and table HTML loaded.
-            zip_path = write_zip_package(
-                parse_output=parse_output,
-                formatted_chunks=semantic.chunks,
-                doc_nav=semantic.doc_nav,
-                manifest=semantic.manifest,
-                job_id=job_id,
-                temp_dir=output_dir,
-            )
-            with open(zip_path, "rb") as zip_file:
-                zip_bytes = zip_file.read()
-            result = parseResultZip(zip_bytes, verify_checksum=False)
-            if not generate_zip:
-                os.remove(zip_path)
-            return result
+                # Always generate the ZIP — parseResultZip reads it to produce
+                # the typed ParseResult with image bytes and table HTML loaded.
+                zip_path = write_zip_package(
+                    parse_output=parse_output,
+                    formatted_chunks=semantic.chunks,
+                    doc_nav=semantic.doc_nav,
+                    manifest=semantic.manifest,
+                    job_id=job_id,
+                    temp_dir=output_dir,
+                )
+                with open(zip_path, "rb") as zip_file:
+                    zip_bytes = zip_file.read()
+                result = parseResultZip(zip_bytes, verify_checksum=False)
+                if not generate_zip:
+                    os.remove(zip_path)
+                return result
         finally:
             if owns_trackers:
                 cleanup_trackers()
